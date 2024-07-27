@@ -1,9 +1,9 @@
+using System;
 using UnityEngine;
 
-class Boid
+public class Boid : MonoBehaviour
 {
-    Vector2 position;
-    Vector2 movement;
+    Vector3 movement;
 
     float centeringFactor;
     float alignmentFactor;
@@ -14,9 +14,14 @@ class Boid
 
     int group;
 
-    public Boid(Vector2 position, Vector2 movement, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, int group)
+
+    /// <summary>Initialization method for the boid class</summary>
+    /// <param name="movement">The inital movement vector of the boid</param>
+    /// <param name="protectedRangeFactor">The percentage (value between 0.0 and 1.0) of the visual range where the boid should avoid other boids</param>
+    /// <param name="group">The group that the boid aligns to</param>
+    /// <returns>Self</returns>
+    public Boid Initialize(Vector2 movement, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, int group)
     {
-        this.position = position;
         this.movement = movement;
         this.visualRange = visualRange;
         this.centeringFactor = centeringFactor;
@@ -24,24 +29,25 @@ class Boid
         this.separationFactor = separationFactor;
         protectedRange = protectedRangeFactor * visualRange;
         this.group = group;
+
+        return this;
     }
 
-    public Vector2 CalculateMovementVector(Vector2 position)
+    public Vector3 CalculateMovementVector()
     {
-        this.position = position;
-        
         int numberOfNeighbours = 0;
-        Vector2 positionSum = new();
-        Vector2 movementSum = new();
-        Vector2 deltaClose = new();
+        Vector3 positionSum = new();
+        Vector3 movementSum = new();
+        Vector3 deltaClose = new();
 
-        foreach (RaycastHit2D boidObject in Physics2D.CircleCastAll(position, visualRange, Vector2.zero))
+
+        foreach (RaycastHit2D boidObject in Physics2D.CircleCastAll(transform.position, visualRange, Vector2.zero, 0))
         {
             Boid neighbour = boidObject.transform.GetComponent<Boid>();
             if (neighbour == null) continue;
 
-            if ((neighbour.position - position).magnitude < protectedRange)
-                deltaClose += position - neighbour.GetPoisition();
+            if ((neighbour.GetPoisition() - transform.position).magnitude < protectedRange)
+                deltaClose += transform.position - neighbour.GetPoisition();
 
             if (neighbour.GetGroup() != group) continue;
 
@@ -52,20 +58,32 @@ class Boid
 
         if (numberOfNeighbours > 0)
         {
-            movement += ((positionSum / numberOfNeighbours) - position) * centeringFactor;
+            movement += ((positionSum / numberOfNeighbours) - transform.position) * centeringFactor;
             movement += ((movementSum / numberOfNeighbours) - movement) * alignmentFactor;
             movement += deltaClose * separationFactor;
         }
 
         return movement;
     }
-
-    public Vector2 GetPoisition()
+    
+    void OnDrawGizmos()
     {
-        return position;
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawLine(transform.position, transform.position + movement);
+
+        Gizmos.color = Color.blue;
+        Gizmos.DrawWireSphere(transform.position, visualRange);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, protectedRange);
     }
 
-    public Vector2 GetMovementVector()
+    public Vector3 GetPoisition()
+    {
+        return transform.position;
+    }
+
+    public Vector3 GetMovementVector()
     {
         return movement;
     }
