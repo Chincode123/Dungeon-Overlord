@@ -4,6 +4,8 @@ using UnityEngine;
 public class Boid : MonoBehaviour
 {
     Vector3 movement;
+    float speed;
+    float accelerationFactor;
 
     float centeringFactor;
     float alignmentFactor;
@@ -15,14 +17,16 @@ public class Boid : MonoBehaviour
     int group;
 
 
-    /// <summary>Initialization method for the boid class</summary>
+    /// <summary>Initialization method for the boid component-class</summary>
     /// <param name="movement">The inital movement vector of the boid</param>
     /// <param name="protectedRangeFactor">The percentage (value between 0.0 and 1.0) of the visual range where the boid should avoid other boids</param>
     /// <param name="group">The group that the boid aligns to</param>
     /// <returns>Self</returns>
-    public Boid Initialize(Vector2 movement, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, int group)
+    public Boid Initialize(Vector2 movement, float speed, float accelerationFactor, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, int group)
     {
         this.movement = movement;
+        this.speed = speed;
+        this.accelerationFactor = accelerationFactor;
         this.visualRange = visualRange;
         this.centeringFactor = centeringFactor;
         this.alignmentFactor = alignmentFactor;
@@ -62,6 +66,11 @@ public class Boid : MonoBehaviour
             movement += ((movementSum / numberOfNeighbours) - movement) * alignmentFactor;
             movement += deltaClose * separationFactor;
         }
+
+        if (movement.magnitude > speed)
+            movement *= 1 - accelerationFactor;
+        else
+            movement *= 1 + accelerationFactor;
 
         return movement;
     }
