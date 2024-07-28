@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Analytics;
 
 public class Boid : MonoBehaviour
 {
@@ -15,7 +16,6 @@ public class Boid : MonoBehaviour
     float protectedRange;
 
     int group;
-
 
     /// <summary>Initialization method for the boid component-class</summary>
     /// <param name="movement">The inital movement vector of the boid</param>
@@ -50,11 +50,15 @@ public class Boid : MonoBehaviour
             Boid neighbour = boidObject.transform.GetComponent<Boid>();
             if (neighbour == null) continue;
 
+
+            if (neighbour.GetGroup() != group) {
+                if ((neighbour.GetPoisition() - transform.position).magnitude < (protectedRange / 0.75f))
+                    deltaClose += (transform.position - neighbour.GetPoisition()) * 0.25f;
+                continue;
+            }
+
             if ((neighbour.GetPoisition() - transform.position).magnitude < protectedRange)
                 deltaClose += transform.position - neighbour.GetPoisition();
-
-            if (neighbour.GetGroup() != group) continue;
-
             positionSum += neighbour.GetPoisition();
             movementSum += neighbour.GetMovementVector();
             numberOfNeighbours++;
@@ -74,31 +78,38 @@ public class Boid : MonoBehaviour
 
         return movement;
     }
-    
-    void OnDrawGizmos()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawLine(transform.position, transform.position + movement);
 
-        Gizmos.color = Color.blue;
-        Gizmos.DrawWireSphere(transform.position, visualRange);
-
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position, protectedRange);
-    }
-
-    public Vector3 GetPoisition()
+    Vector3 GetPoisition()
     {
         return transform.position;
     }
 
-    public Vector3 GetMovementVector()
+    Vector3 GetMovementVector()
     {
         return movement;
     }
 
-    public int GetGroup()
+    int GetGroup()
     {
         return group;
+    }
+
+    void OnDrawGizmos()
+    {
+        // Movement vector
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawLine(transform.position, transform.position + movement);
+
+        // Visual range
+        Gizmos.color = Color.blue;
+        Gizmos.DrawWireSphere(transform.position, visualRange);
+
+        // Protected range
+        Gizmos.color = Color.magenta;
+        Gizmos.DrawWireSphere(transform.position, protectedRange);
+
+        // Protected range other groups
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, protectedRange / 0.75f);
     }
 }
