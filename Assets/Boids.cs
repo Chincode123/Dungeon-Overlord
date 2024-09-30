@@ -1,7 +1,8 @@
 using System;
+using System.Xml;
 using UnityEngine;
 using UnityEngine.Analytics;
-
+// heefowfjoewj
 public class Boid : MonoBehaviour
 {
     Vector3 movement;
@@ -17,12 +18,17 @@ public class Boid : MonoBehaviour
 
     int group;
 
+    Vector3 targetPosition = Vector3.zero;
+    float targetPositionFactor;
+    float targetPositionRange;
+
     /// <summary>Initialization method for the boid component-class</summary>
     /// <param name="movement">The inital movement vector of the boid</param>
     /// <param name="protectedRangeFactor">The percentage (value between 0.0 and 1.0) of the visual range where the boid should avoid other boids</param>
     /// <param name="group">The group that the boid aligns to</param>
+    /// <param name="targetPositionRange">How close the boid has to be to its target position to stop targeting it</param>
     /// <returns>Self</returns>
-    public Boid Initialize(Vector2 movement, float speed, float accelerationFactor, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, int group)
+    public Boid Initialize(Vector2 movement, float speed, float accelerationFactor, float visualRange, float centeringFactor, float alignmentFactor, float separationFactor, float protectedRangeFactor, float targetPositionFactor, float targetPositionRange, int group)
     {
         this.movement = movement;
         this.speed = speed;
@@ -32,6 +38,8 @@ public class Boid : MonoBehaviour
         this.alignmentFactor = alignmentFactor;
         this.separationFactor = separationFactor;
         protectedRange = protectedRangeFactor * visualRange;
+        this.targetPositionFactor = targetPositionFactor;
+        this.targetPositionRange = targetPositionRange;
         this.group = group;
 
         return this;
@@ -66,8 +74,33 @@ public class Boid : MonoBehaviour
 
         if (numberOfNeighbours > 0)
         {
-            movement += ((positionSum / numberOfNeighbours) - transform.position) * centeringFactor;
-            movement += ((movementSum / numberOfNeighbours) - movement) * alignmentFactor;
+            Vector3 averagePositonVector = ((positionSum / numberOfNeighbours) - transform.position) * centeringFactor;
+            movement += averagePositonVector;
+
+            if (targetPosition != Vector3.zero)
+            {
+                Vector3 targetPositionVector = (targetPosition - transform.position) * targetPositionFactor;
+                movement += targetPositionVector;
+
+                if ((transform.position - targetPosition).magnitude < targetPositionRange)
+                {
+                    targetPosition = Vector3.zero;
+                    foreach (RaycastHit2D boidObject in Physics2D.CircleCastAll(transform.position, visualRange, Vector2.zero, 0))
+                    {
+                        Boid neighbour = boidObject.transform.GetComponent<Boid>();
+                        if (neighbour == null) continue;
+
+                        if (neighbour.GetGroup() == this.GetGroup())
+                            neighbour.SetTargetPosition(Vector3.zero);
+                    }
+                }
+            }
+
+            // alignment
+            Vector3 alignmentVector = ((movementSum / numberOfNeighbours) - movement) * alignmentFactor;
+            movement += alignmentVector;
+
+            // separation
             movement += deltaClose * separationFactor;
         }
 
@@ -94,6 +127,11 @@ public class Boid : MonoBehaviour
         return group;
     }
 
+    public void SetTargetPosition(Vector3 targetPosition)
+    {
+        this.targetPosition = targetPosition;
+    }
+
     void OnDrawGizmos()
     {
         // Movement vector
@@ -111,5 +149,9 @@ public class Boid : MonoBehaviour
         // Protected range other groups
         Gizmos.color = Color.red;
         Gizmos.DrawWireSphere(transform.position, protectedRange / 0.75f);
+
+        // target position
+        Gizmos.color = Color.white;
+        Gizmos.DrawSphere(targetPosition, 1);
     }
 }
